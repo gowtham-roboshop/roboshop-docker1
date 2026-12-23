@@ -42,7 +42,7 @@ services:
 
   mysql:
     build: ./mysql
-    image: mysql:8.0.33
+    image: gowtham330/mysql:1.0.0
     container_name: mysql
     environment:
       MYSQL_ROOT_PASSWORD: root
