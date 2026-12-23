@@ -1,0 +1,116 @@
+services:
+  mongodb:
+    image: gowtham330/mongodb:1.0.0
+    build: ./mongodb
+    container_name: mongodb
+    volumes:
+      - mongodb-data:/data/db
+
+  catalouge:
+    image: gowtham330/catalogue:1.0.0
+    build: ./catalogue
+    container_name: catalogue
+    environment:
+      MONGO_URL: mongodb://mongodb:27017/catalogue
+    depends_on:
+      - mongodb
+
+  redis:
+    container_name: redis
+    image: redis:7.4.12
+    volumes:
+      - redis-data:/data
+  
+  user:
+    image: gowtham330/user:1.0.0
+    build: ./user
+    container_name: user
+    environment:
+      MONGO_URL: "mongodb://mongodb:27017/user"
+      REDIS_URL: "redis://redis:6379"
+    depends_on:
+      - mongodb
+
+  cart:
+    image: gowtham330/cart:1.0.0
+    build: ./cart
+    container_name: cart  
+    environment:
+      REDIS_HOST: redis
+      CATALOGUE_HOST: "catalogue"
+      CATALOGUE_PORT: "8080"
+
+  mysql:
+    build: ./mysql
+    image: mysql:8.0.33
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: shipping
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  shipping:
+    image: gowtham330/shipping:1.0.0
+    build: ./shipping
+    container_name: shipping  
+    environment:
+      CART_ENDPOINT: "cart:8080"
+      DB_HOST: "mysql"
+      DB_USER: "shipping"
+      DB_PASSWORD: "RoboShop@1"
+    depends_on:
+      - mysql
+
+  rabbitmq:
+    build: ./rabbitmq
+    image: gowtham330/rabbitmq:1.0.0
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: "roboshop"
+      RABBITMQ_DEFAULT_PASS: "roboshop123"
+  
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+  
+  payment:
+    image: gowtham330/payment:1.0.0 
+    container_name: payment
+    build: ./payment    
+    environment:
+      CART_HOST: "cart"
+      CART_PORT: "8080"
+      USER_HOST: "user"
+      USER_PORT: "8080"
+      AMQP_HOST: "rabbitmq"
+      AMQP_USER: "roboshop"
+      AMQP_PASS: "roboshop123"
+    depends_on:
+    - rabbitmq
+
+  frontend:
+    image: joindevops/frontend:1.0.0 # docker build -t joindevops/frontend:1.0.0 .
+    container_name: frontend
+    build: ./frontend
+    ports: # -p 80:80
+    - "80:80"
+    depends_on:
+    - catalogue
+    - user
+    - cart
+    - shipping
+    - payment
+    
+networks:
+  default:
+    name: roboshop
+    driver: bridge
+
+volumes:
+  mongodb-data:
+  redis-data:
+  mysql-data:  
+  rabbitmq-data:
+    
+  
+  
